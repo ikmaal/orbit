@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orbit</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="apple-touch-icon" href="logo.png">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Leaflet Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet MarkerCluster for performance -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+    <!-- Leaflet.heat for heatmap -->
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">
+                    <img src="logo.png" alt="Orbit Logo" width="28" height="28">
+                </div>
+                <span>Orbit</span>
+            </div>
+            <nav class="nav">
+                <a href="#" class="nav-item active" onclick="switchView('dashboard')" data-view="dashboard">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                    </svg>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" onclick="switchView('feedback')" data-view="feedback">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <span>Feedback</span>
+                </a>
+            </nav>
+            <div class="sidebar-bottom">
+                <div class="sidebar-divider"></div>
+                <div class="sidebar-info">
+                    <span class="sidebar-label">RTI Navie Monitor</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="view-content active">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <h1>RTI Navie</h1>
+                    <p class="header-subtitle">Monitor RTI and Navie metrics</p>
+                </div>
+                <div class="header-right">
+                    <div class="date-display">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <span id="current-date"></span>
+                    </div>
+                    <div class="upload-status" id="upload-status">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 6L9 17l-5-5"></path>
+                        </svg>
+                        <span id="file-name">Data loaded</span>
+                    </div>
+                    <input type="file" id="csv-input" accept=".csv" onchange="handleCSVUpload(event)">
+                    <button class="upload-btn" onclick="document.getElementById('csv-input').click()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        Upload CSV
+                    </button>
+                    <button class="gsheet-btn" onclick="toggleGoogleSheetModal()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="8" y1="13" x2="16" y2="13"></line>
+                            <line x1="8" y1="17" x2="16" y2="17"></line>
+                        </svg>
+                        Google Sheet
+                    </button>
+                    <button class="refresh-btn" onclick="refreshData()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M23 4v6h-6"></path>
+                            <path d="M1 20v-6h6"></path>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                        </svg>
+                        Refresh
+                    </button>
+                </div>
+            </header>
+
+            <!-- Filters -->
+            <section class="filters-section" id="filters-section" style="display: none;">
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                        </svg>
+                        Error Type
+                    </label>
+                    <div class="multi-select-container">
+                        <button class="multi-select-btn" id="error-type-btn" onclick="toggleFilterDropdown()">
+                            <span id="selected-filters-text">All Error Types</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"></path>
+                            </svg>
+                        </button>
+                        <div class="multi-select-dropdown" id="error-type-dropdown">
+                            <div class="dropdown-search">
+                                <input type="text" placeholder="Search..." id="filter-search" oninput="filterDropdownOptions()">
+                            </div>
+                            <div class="dropdown-options" id="error-type-options">
+                                <!-- Options will be populated by JavaScript -->
+                            </div>
+                            <div class="dropdown-actions">
+                                <button class="dropdown-action-btn" onclick="selectAllFilters()">Select All</button>
+                                <button class="dropdown-action-btn" onclick="clearAllFilters()">Clear All</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        Time Period
+                    </label>
+                    <select id="time-period-filter" class="filter-select">
+                        <option value="all">All Time</option>
+                        <option value="today">Today</option>
+                        <option value="yesterday">Yesterday</option>
+                        <option value="7days">Last 7 Days</option>
+                        <option value="30days">Last 30 Days</option>
+                        <option value="thisMonth">This Month</option>
+                        <option value="lastMonth">Last Month</option>
+                        <option value="custom">Custom Range...</option>
+                    </select>
+                </div>
+                <div class="filter-group date-range-group" id="date-range-group" style="display: none;">
+                    <label class="filter-label">Date Range</label>
+                    <div class="date-range-inputs">
+                        <input type="date" id="date-from" class="date-input">
+                        <span class="date-separator">to</span>
+                        <input type="date" id="date-to" class="date-input">
+                    </div>
+                </div>
+                <button class="apply-filter-btn" onclick="applyFilters()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 6L9 17l-5-5"></path>
+                    </svg>
+                    Apply
+                </button>
+                <button class="clear-filter-btn" onclick="clearFilters()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    Clear
+                </button>
+            </section>
+
+            <!-- Metrics Cards -->
+            <section class="metrics-grid">
+                <div class="metric-card" id="rti-metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label" id="metric-label-1">Total RTI</span>
+                        <div class="metric-icon tasks">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="metric-value" id="metric-value-1">0</div>
+                    <div class="metric-change neutral" id="metric-change-1">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14"></path>
+                        </svg>
+                        Upload CSV to load data
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label" id="metric-label-2">Total Navie</span>
+                        <div class="metric-icon completed">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="metric-value" id="metric-value-2">0</div>
+                    <div class="metric-change neutral" id="metric-change-2">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14"></path>
+                        </svg>
+                        Upload CSV to load data
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label" id="metric-label-3">Combined Total</span>
+                        <div class="metric-icon progress">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="12" y1="20" x2="12" y2="10"></line>
+                                <line x1="18" y1="20" x2="18" y2="4"></line>
+                                <line x1="6" y1="20" x2="6" y2="16"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="metric-value" id="metric-value-3">0</div>
+                    <div class="metric-change neutral" id="metric-change-3">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14"></path>
+                        </svg>
+                        RTI + Navie
+                    </div>
+                </div>
+
+                </section>
+
+            <!-- Chart -->
+            <section class="charts-row single">
+                <div class="chart-card full">
+                    <div class="chart-header">
+                        <h3 id="chart-title-1">RTI vs Navie Count Over Time</h3>
+                        <div class="chart-controls">
+                            <div class="chart-toggle-group">
+                                <button class="chart-toggle active" data-show="both" onclick="toggleChartData('both')">Both</button>
+                                <button class="chart-toggle" data-show="rti" onclick="toggleChartData('rti')">RTI</button>
+                                <button class="chart-toggle" data-show="navie" onclick="toggleChartData('navie')">Navie</button>
+                            </div>
+                            <div class="chart-legend" id="chart-legend">
+                                <span class="legend-item" id="rti-legend"><span class="legend-dot completed"></span>RTI</span>
+                                <span class="legend-item" id="navie-legend"><span class="legend-dot pending"></span>Navie</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="progressChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Map Section -->
+            <section class="map-section">
+                <div class="map-card">
+                    <div class="map-header">
+                        <div class="map-title-group">
+                            <h3>Location Map</h3>
+                            <span class="map-badge" id="map-badge">0 locations</span>
+                        </div>
+                        <div class="map-controls">
+                            <div class="map-view-toggle">
+                                <button class="map-toggle-btn active" id="markers-view-btn" onclick="setMapView('markers')" title="Show markers">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                        <circle cx="12" cy="10" r="3"></circle>
+                                    </svg>
+                                </button>
+                                <button class="map-toggle-btn" id="heatmap-view-btn" onclick="setMapView('heatmap')" title="Show heatmap">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <circle cx="12" cy="12" r="6"></circle>
+                                        <circle cx="12" cy="12" r="2"></circle>
+                                    </svg>
+                                </button>
+                            </div>
+                            <select id="map-filter" class="map-filter-select" onchange="filterMapMarkers()">
+                                <option value="all">All Error Types</option>
+                            </select>
+                            <button class="map-btn-control" onclick="resetMapView()" title="Reset view">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                    <path d="M3 3v5h5"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="map-container" id="location-map">
+                        <div class="map-empty-state">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                            <p>Upload a CSV file to see locations on the map</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Top 10 Navie Users -->
+            <section class="top-users-section">
+                <div class="top-users-card">
+                    <div class="card-header">
+                        <h3>Top 10 Names by Navie Count</h3>
+                        <span class="card-badge" id="top-users-badge">Upload data to view</span>
+                    </div>
+                    <div class="top-users-list" id="top-users-list">
+                        <div class="empty-state">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                            <p>Upload a CSV file to see top Navie users</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            </div><!-- End Dashboard View -->
+
+            <!-- Feedback View -->
+            <div id="feedback-view" class="view-content">
+                <header class="header">
+                    <div class="header-left">
+                        <h1>Feedback</h1>
+                        <p class="header-subtitle">View feedback messages by error type</p>
+                    </div>
+                    <div class="header-right">
+                        <div class="date-display">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            <span id="feedback-date"></span>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Feedback Tabs -->
+                <div class="feedback-tabs">
+                    <button class="feedback-tab active" onclick="switchFeedbackTab('OVERVIEW')" data-tab="OVERVIEW">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+                            <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+                        </svg>
+                        Overview
+                    </button>
+                    <button class="feedback-tab" onclick="switchFeedbackTab('MAP_ISSUE')" data-tab="MAP_ISSUE">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                        MAP_ISSUE
+                        <span class="tab-count" id="map-issue-count">0</span>
+                    </button>
+                    <button class="feedback-tab" onclick="switchFeedbackTab('ROAD_CLOSED')" data-tab="ROAD_CLOSED">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                        </svg>
+                        ROAD_CLOSED
+                        <span class="tab-count" id="road-closed-count">0</span>
+                    </button>
+                </div>
+
+                <!-- Overview Content -->
+                <div class="overview-container" id="overview-container">
+                    <div class="overview-grid">
+                        <!-- Summary Cards -->
+                        <div class="overview-card summary-card">
+                            <div class="overview-card-header">
+                                <h3>Feedback Summary</h3>
+                                <span class="overview-badge" id="overview-total-badge">0 total</span>
+                            </div>
+                            <div class="summary-stats">
+                                <div class="summary-stat">
+                                    <span class="stat-number" id="overview-total">0</span>
+                                    <span class="stat-label">Total Feedback</span>
+                                </div>
+                                <div class="summary-stat">
+                                    <span class="stat-number" id="overview-map-issue">0</span>
+                                    <span class="stat-label">Map Issues</span>
+                                </div>
+                                <div class="summary-stat">
+                                    <span class="stat-number" id="overview-road-closed">0</span>
+                                    <span class="stat-label">Road Closed</span>
+                                </div>
+                                <div class="summary-stat">
+                                    <span class="stat-number" id="overview-other">0</span>
+                                    <span class="stat-label">Other</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Key Insights -->
+                        <div class="overview-card insights-card">
+                            <div class="overview-card-header">
+                                <h3>Key Insights</h3>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <path d="M12 16v-4"></path>
+                                    <path d="M12 8h.01"></path>
+                                </svg>
+                            </div>
+                            <div class="insights-list" id="insights-list">
+                                <p class="no-data">Upload data to see insights</p>
+                            </div>
+                        </div>
+
+                        <!-- Top Locations -->
+                        <div class="overview-card locations-card">
+                            <div class="overview-card-header">
+                                <h3>Top Problem Areas</h3>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                    <circle cx="12" cy="10" r="3"></circle>
+                                </svg>
+                            </div>
+                            <div class="locations-list" id="top-locations-list">
+                                <p class="no-data">Upload data to see locations</p>
+                            </div>
+                        </div>
+
+                        <!-- Common Keywords -->
+                        <div class="overview-card keywords-card">
+                            <div class="overview-card-header">
+                                <h3>Common Keywords</h3>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                                </svg>
+                            </div>
+                            <div class="keywords-cloud" id="keywords-cloud">
+                                <p class="no-data">Upload data to see keywords</p>
+                            </div>
+                        </div>
+
+                        <!-- Top Reporters -->
+                        <div class="overview-card reporters-card">
+                            <div class="overview-card-header">
+                                <h3>Most Active Reporters</h3>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="9" cy="7" r="4"></circle>
+                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                </svg>
+                            </div>
+                            <div class="reporters-list" id="top-reporters-list">
+                                <p class="no-data">Upload data to see reporters</p>
+                            </div>
+                        </div>
+
+                        <!-- Recent Trend -->
+                        <div class="overview-card trend-card">
+                            <div class="overview-card-header">
+                                <h3>Recent Trend</h3>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                                </svg>
+                            </div>
+                            <div class="trend-summary" id="trend-summary">
+                                <p class="no-data">Upload data to see trend</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feedback List -->
+                <div class="feedback-container" id="feedback-list-container" style="display: none;">
+                    <div class="feedback-header">
+                        <h3 id="feedback-title">MAP_ISSUE Feedback</h3>
+                        <span class="feedback-badge" id="feedback-badge">0 messages</span>
+                    </div>
+                    <div class="feedback-list" id="feedback-list">
+                        <div class="empty-state">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                            <p>Upload a CSV file to see feedback messages</p>
+                        </div>
+                    </div>
+                </div>
+            </div><!-- End Feedback View -->
+
+        </main>
+    </div>
+
+    <!-- User Feedback Modal -->
+    <div class="modal-overlay" id="user-feedback-modal">
+        <div class="modal modal-large">
+            <div class="modal-header">
+                <h3 id="user-feedback-title">Feedback from User</h3>
+                <button class="modal-close" onclick="closeUserFeedbackModal()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="user-feedback-stats" id="user-feedback-stats"></div>
+                <div class="user-feedback-list" id="user-feedback-list">
+                    <!-- Feedback items will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Google Sheet Modal -->
+    <div class="modal-overlay" id="gsheet-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Connect Google Sheet</h3>
+                <button class="modal-close" onclick="toggleGoogleSheetModal()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-instructions">
+                    To connect your Google Sheet:
+                    <br><br>
+                    1. Open your Google Sheet<br>
+                    2. Click <strong>Share</strong> → Set to <strong>"Anyone with the link"</strong><br>
+                    3. Copy the sheet URL and paste it below
+                </p>
+                <div class="input-group">
+                    <label for="gsheet-url">Google Sheet URL</label>
+                    <input type="url" id="gsheet-url" placeholder="https://docs.google.com/spreadsheets/d/your-sheet-id/edit">
+                </div>
+                <div class="gsheet-status" id="gsheet-status"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn secondary" onclick="disconnectGoogleSheet()">Disconnect</button>
+                <button class="modal-btn primary" onclick="connectGoogleSheet()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                    Connect
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>
+
